@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#04060d" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2304060d'/%3E%3Cpolygon points='54,32 18,14 26,32 18,50' fill='%2300f0ff'/%3E%3C/svg%3E" />
+  <title>TETHER ZERO — Orbital Survival Arcade</title>
+  <!-- For CrazyGames Full Launch, uncomment the official v3 SDK script tag below:
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="viewport">
+    <div id="game-stage" aria-label="TETHER ZERO Game Stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Sector / Difficulty Escalation Banner -->
+      <div id="sector-banner" class="sector-banner" aria-live="polite"></div>
+
+      <!-- Toast Notifications (Achievements & Skin Unlocks) -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- GAMEPLAY HUD -->
+      <section id="screen-hud" class="hud hidden" aria-label="Gameplay HUD">
+        <div class="hud-left">
+          <div class="hud-stat primary">
+            <span class="hud-label">SCORE</span>
+            <strong id="hud-score" class="hud-value">0</strong>
+          </div>
+          <div class="hud-stat combo">
+            <span class="hud-label">COMBO</span>
+            <strong id="hud-multiplier" class="hud-value multiplier">x1</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">TIME</span>
+            <strong id="hud-time" class="hud-value mono">00:00.0</strong>
+          </div>
+          <div class="hud-stat energy">
+            <span class="hud-label">ENERGY</span>
+            <strong id="hud-energy" class="hud-value">0</strong>
+          </div>
+          <div class="hud-stat best">
+            <span class="hud-label">BEST</span>
+            <strong id="hud-best" class="hud-value">0</strong>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div id="hud-mission" class="mission-pill" aria-live="polite">
+            <span class="mission-tag">GOAL</span>
+            <span id="hud-mission-text">Collect 4 Orbs (0/4)</span>
+          </div>
+          <span id="hud-mode-badge" class="mode-badge hidden">DAILY</span>
+          <button id="btn-hud-sound" class="icon-btn" type="button" title="Toggle Sound (M)">🔊</button>
+          <button id="btn-hud-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause (P)">⏸</button>
+        </div>
+      </section>
+
+      <!-- START SCREEN -->
+      <section id="screen-start" class="overlay start-screen">
+        <div class="start-card">
+          <div class="brand-header">
+            <div class="brand-pill">ORBITAL GRAVITY ARCADE</div>
+            <h1 class="game-logo">
+              <span class="logo-tether">TETHER</span>
+              <span class="logo-zero">ZERO</span>
+            </h1>
+            <p class="brand-sub">Hold to grapple orbital anchors. Swing &amp; release at apex velocity.</p>
+          </div>
+
+          <div class="mode-switcher" role="tablist" aria-label="Game Mode">
+            <button id="btn-mode-normal" class="mode-btn active" type="button">
+              <span class="mode-name">STANDARD RUN</span>
+              <span class="mode-sub">Best: <strong id="menu-best-score">0</strong></span>
+            </button>
+            <button id="btn-mode-daily" class="mode-btn" type="button">
+              <span class="mode-name">DAILY CHALLENGE <span id="daily-seed-label" class="seed-tag"></span></span>
+              <span class="mode-sub">Today's Best: <strong id="menu-daily-best">0</strong></span>
+            </button>
+          </div>
+
+          <div class="start-actions">
+            <button id="btn-play" class="btn-primary pulse-glow" type="button">
+              <span>LAUNCH FLIGHT</span>
+              <kbd>ENTER</kbd>
+            </button>
+          </div>
+
+          <div class="start-secondary">
+            <button id="btn-hangar" class="btn-secondary" type="button">🛸 SHIPS</button>
+            <button id="btn-achievements" class="btn-secondary" type="button">🏆 ACHIEVEMENTS</button>
+            <button id="btn-howto" class="btn-secondary" type="button">❔ HOW TO PLAY</button>
+            <button id="btn-menu-sound" class="btn-secondary" type="button">🔊 SOUND: ON</button>
+          </div>
+
+          <div class="controls-strip">
+            <span><kbd>SPACE</kbd> / Touch Hold: Attach Tether</span>
+            <span>Release: Launch</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>M</kbd> Mute</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-pause" class="overlay modal-overlay hidden">
+        <div class="panel-card compact">
+          <div class="panel-kicker">FLIGHT SUSPENDED</div>
+          <h2>PAUSED</h2>
+          <div class="stack-actions">
+            <button id="btn-resume" class="btn-primary" type="button">RESUME <kbd>P</kbd></button>
+            <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART RUN</button>
+            <button id="btn-pause-sound" class="btn-secondary" type="button">🔊 SOUND: ON</button>
+            <button id="btn-pause-menu" class="btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section id="screen-gameover" class="overlay modal-overlay hidden">
+        <div class="panel-card gameover-card">
+          <div id="go-record-badge" class="record-badge hidden">★ NEW PERSONAL RECORD ★</div>
+          <div id="go-mode-label" class="panel-kicker">STANDARD SURVIVAL RUN</div>
+          <h2>SIGNAL LOST</h2>
+          <div id="go-cause" class="death-cause">ASTEROID IMPACT</div>
+
+          <div class="score-hero">
+            <span class="hero-label">FINAL SCORE</span>
+            <strong id="go-final-score">0</strong>
+            <span id="go-insight" class="hero-insight hidden"></span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span>BEST SCORE</span>
+              <strong id="go-best-score">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>SURVIVED</span>
+              <strong id="go-time">00:00.0</strong>
+            </div>
+            <div class="stat-box">
+              <span>ENERGY ORBS</span>
+              <strong id="go-energy">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>BEST COMBO</span>
+              <strong id="go-combo">1x</strong>
+            </div>
+            <div class="stat-box">
+              <span>PERFECT LAUNCHES</span>
+              <strong id="go-perfect">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>NEAR MISSES</span>
+              <strong id="go-nearmiss">0</strong>
+            </div>
+          </div>
+
+          <div id="go-unlocks" class="go-unlocks hidden"></div>
+
+          <div class="gameover-actions">
+            <button id="btn-restart" class="btn-primary" type="button">
+              <span>PLAY AGAIN</span>
+              <kbd>ENTER</kbd>
+            </button>
+            <button id="btn-go-menu" class="btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODALS (Hangar, Achievements, How To Play) -->
+      <div id="modal-backdrop" class="overlay modal-overlay hidden">
+        <!-- Ship Hangar -->
+        <div id="modal-hangar" class="panel-card wide hidden">
+          <div class="modal-head">
+            <div>
+              <div class="panel-kicker">COSMETIC FLEET</div>
+              <h3>SHIP HANGAR</h3>
+            </div>
+            <button class="icon-btn" type="button" data-close-modal aria-label="Close">✕</button>
+          </div>
+          <div id="hangar-grid" class="hangar-grid"></div>
+        </div>
+
+        <!-- Achievements -->
+        <div id="modal-achievements" class="panel-card wide hidden">
+          <div class="modal-head">
+            <div>
+              <div class="panel-kicker" id="achievements-count">0 / 10 Unlocked</div>
+              <h3>ACHIEVEMENTS</h3>
+            </div>
+            <button class="icon-btn" type="button" data-close-modal aria-label="Close">✕</button>
+          </div>
+          <div id="achievements-list" class="achievements-list"></div>
+        </div>
+
+        <!-- How to Play -->
+        <div id="modal-howto" class="panel-card wide hidden">
+          <div class="modal-head">
+            <div>
+              <div class="panel-kicker">PILOT BRIEFING</div>
+              <h3>HOW TO PLAY</h3>
+            </div>
+            <button class="icon-btn" type="button" data-close-modal aria-label="Close">✕</button>
+          </div>
+          <div class="howto-steps">
+            <div class="howto-step">
+              <div class="step-num">01</div>
+              <h4>ATTACH TETHER</h4>
+              <p>Hold <kbd>SPACE</kbd> or <strong>touch &amp; hold</strong> anywhere as your ship approaches a glowing orbital anchor.</p>
+            </div>
+            <div class="howto-step">
+              <div class="step-num">02</div>
+              <h4>ORBIT &amp; AIM</h4>
+              <p>Your ship swings around the anchor automatically. Watch for the golden arc facing forward.</p>
+            </div>
+            <div class="howto-step">
+              <div class="step-num">03</div>
+              <h4>PERFECT LAUNCH</h4>
+              <p>Release inside the golden arc for a speed boost, bonus points, and faster <strong>Combo Multiplier</strong>!</p>
+            </div>
+            <div class="howto-step">
+              <div class="step-num">04</div>
+              <h4>SURVIVE &amp; GRAZE</h4>
+              <p>Dodge asteroids, telegraphed lasers, and top/bottom containment rails. Grazing hazards awards <strong>Near Miss</strong> bonuses.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portrait Orientation Suggestion (Mobile Only) -->
+      <div id="rotate-overlay" class="rotate-overlay hidden">
+        <div class="rotate-card">
+          <div class="rotate-icon">📱↻</div>
+          <h3>LANDSCAPE RECOMMENDED</h3>
+          <p>Rotate your device horizontally for the best 16:9 arcade flight view.</p>
+          <button id="btn-dismiss-rotate" class="btn-secondary" type="button">PLAY ANYWAY</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

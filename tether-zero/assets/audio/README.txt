@@ -1,0 +1,1 @@
+All ambient music and sound effects in TETHER ZERO are synthesized procedurally at runtime via the Web Audio API (js/audio.js) to guarantee instant load times, zero licensing issues, and minimal package size (< 100 KB total).
